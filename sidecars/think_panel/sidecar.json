@@ -1,0 +1,21 @@
+{
+  "command": "node",
+  "args": ["main.mjs"],
+  "restart_policy": "always",
+  "display_name": "思考翻译",
+  "description": "实时将 Antigravity 原生英文思考摘要翻译为简体中文，支持译文/双语/原文对照、免 Key 机翻与 Gemini Flash 流式翻译。",
+  "has_web_ui": true,
+  "agent_permissions": {
+    "allows_user_interactions": false
+  },
+  "ui_config": {
+    "display_name": "思考翻译",
+    "views": [
+      {
+        "path": "/",
+        "entrypoint": "SIDECAR_UI_ENTRYPOINT_AUX_PANE",
+        "title": "思考翻译"
+      }
+    ]
+  }
+}

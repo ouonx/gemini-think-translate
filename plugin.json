@@ -1,0 +1,19 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "think-translate",
+  "displayName": "思考翻译",
+  "version": "1.0.0",
+  "description": "实时将 Antigravity / Gemini 原生英文思考摘要翻译为简体中文。支持 Bing/Google 免 Key 翻译、直读环境变量的 Gemini Flash 流式精译、主聊天流首句预览折叠块、右侧辅助面板（译文/双语/原文）与子代理同步。",
+  "author": {
+    "name": "ouonx",
+    "url": "https://github.com/ouonx"
+  },
+  "homepage": "https://github.com/ouonx/gemini-think-translate",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ouonx/gemini-think-translate"
+  },
+  "suggestedPrompts": [
+    "打开思考翻译侧边栏"
+  ]
+}

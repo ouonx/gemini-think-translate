@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>思考翻译</title>
+  <script src="/preload.js"></script>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 顶部栏 -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <span class="status-dot" id="statusDot" title="已连接"></span>
+        <h1 class="app-title">思考翻译</h1>
+        <button class="pill-btn engine-pill" id="engineBadge" type="button" title="点击切换翻译引擎">Bing</button>
+      </div>
+      <div class="topbar-right">
+        <div class="segmented" id="viewModeGroup" role="tablist" aria-label="视图模式">
+          <button type="button" data-mode="zh" class="seg-btn active">译文</button>
+          <button type="button" data-mode="bilingual" class="seg-btn">双语</button>
+          <button type="button" data-mode="en" class="seg-btn">原文</button>
+        </div>
+        <button class="icon-btn" id="settingsBtn" type="button" title="插件设置" aria-label="打开设置">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- 工具栏：会话选择 + 搜索 + 快捷动作 -->
+    <div class="toolbar">
+      <select class="conv-select" id="convSelect" title="切换查看的会话"></select>
+      <div class="search-wrap">
+        <input class="search-input" id="searchInput" type="search" placeholder="筛选步骤、工具或译文…" autocomplete="off" />
+      </div>
+      <button class="ghost-btn" id="sortOrderBtn" type="button" title="切换最新步骤排在顶部或底部">最新↑</button>
+      <button class="ghost-btn" id="translateAllBtn" type="button" title="从最新往旧补译全部历史步骤">全译</button>
+      <button class="ghost-btn danger hidden" id="cancelBtn" type="button" title="中止进行中的翻译">停止</button>
+    </div>
+
+    <!-- 附属通道栏：仅当存在子代理或支线提问时自动显示 -->
+    <nav class="channel-tabs hidden" id="channelTabs" aria-label="会话通道"></nav>
+
+    <!-- 思考流列表 -->
+    <main class="timeline" id="timeline">
+      <div class="empty-state" id="emptyState">
+        <div class="empty-title">等待思考过程出现</div>
+        <div class="empty-sub">发送需要推理或工具调用的消息后，每步中文思考会在此实时同步。</div>
+      </div>
+      <div class="cards-list" id="cardsList"></div>
+    </main>
+
+    <!-- 悬浮回到底部提示 -->
+    <button class="jump-bottom hidden" id="jumpBottomBtn" type="button">↓ 查看最新思考</button>
+
+    <!-- 底部轻量状态条 -->
+    <footer class="footer-bar">
+      <span id="footerStats">0 步思考</span>
+      <span id="footerHookBadge" class="footer-tag">内联折叠块 · 开</span>
+    </footer>
+  </div>
+
+  <!-- 设置弹窗 -->
+  <div class="modal-backdrop hidden" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="modalTitle">思考翻译设置</h2>
+        <button class="icon-btn" id="closeModalBtn" type="button" aria-label="关闭">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <!-- 区块 1：翻译引擎 -->
+        <section class="setting-section">
+          <div class="section-title">翻译引擎</div>
+          <div class="provider-grid" id="providerGrid">
+            <label class="radio-card">
+              <input type="radio" name="provider" value="bing" />
+              <span class="radio-title">Bing 免 Key</span>
+              <span class="radio-desc">零费用 · 约 0.9s</span>
+            </label>
+            <label class="radio-card">
+              <input type="radio" name="provider" value="google" />
+              <span class="radio-title">Google 免 Key</span>
+              <span class="radio-desc">零费用 · 备用机翻</span>
+            </label>
+            <label class="radio-card">
+              <input type="radio" name="provider" value="gemini" />
+              <span class="radio-title">Gemini Flash 流式</span>
+              <span class="radio-desc" id="geminiEnvHint">读取环境变量 · 零落盘</span>
+            </label>
+            <label class="radio-card">
+              <input type="radio" name="provider" value="openai" />
+              <span class="radio-title">OpenAI 兼容</span>
+              <span class="radio-desc">本地模型 / 第三方 API</span>
+            </label>
+          </div>
+
+          <!-- Gemini 参数区 -->
+          <div class="sub-fields hidden" id="geminiFields">
+            <div class="field-row">
+              <label for="geminiModelInput">模型名称</label>
+              <input id="geminiModelInput" type="text" placeholder="gemini-flash-lite-latest" />
+            </div>
+            <div class="env-notice" id="geminiEnvStatus">正在检测 GEMINI_API_KEY 环境变量…</div>
+          </div>
+
+          <!-- OpenAI 兼容参数区 -->
+          <div class="sub-fields hidden" id="openaiFields">
+            <div class="field-row">
+              <label for="openaiBaseUrlInput">Base URL</label>
+              <input id="openaiBaseUrlInput" type="url" placeholder="http://127.0.0.1:11434/v1" />
+            </div>
+            <div class="field-row">
+              <label for="openaiModelInput">模型名称</label>
+              <input id="openaiModelInput" type="text" placeholder="qwen2.5:7b / deepseek-chat" />
+            </div>
+            <div class="field-row">
+              <label for="openaiApiKeyInput">API Key（本地可留空）</label>
+              <input id="openaiApiKeyInput" type="password" placeholder="留空表示保持不变或读 OPENAI_API_KEY" autocomplete="off" />
+            </div>
+          </div>
+
+          <div class="test-bar">
+            <button class="ghost-btn" id="testProviderBtn" type="button">测试当前引擎</button>
+            <span class="test-result" id="testResult"></span>
+          </div>
+        </section>
+
+        <!-- 区块 2：主聊天流内联 Hook -->
+        <section class="setting-section">
+          <div class="section-title">主聊天流内联显示（PostInvocation Hook）</div>
+          <label class="switch-row">
+            <span>
+              <strong>开启工具间隙内联中文思考</strong>
+              <small>仅界面可见，绝不写入模型上下文</small>
+            </span>
+            <input type="checkbox" id="inlineHookToggle" />
+          </label>
+          <div class="field-row">
+            <label for="inlineStyleSelect">内联排版样式</label>
+            <select id="inlineStyleSelect">
+              <option value="details">折叠块（标题带首句预览，防刷屏）</option>
+              <option value="blockquote">展开引用块（免点击直接看）</option>
+            </select>
+          </div>
+          <div class="field-row two-col">
+            <div>
+              <label for="inlinePreviewLenInput">首句预览字数</label>
+              <input id="inlinePreviewLenInput" type="number" min="16" max="80" step="2" />
+            </div>
+            <div>
+              <label for="inlineTimeoutInput">单步超时（毫秒）</label>
+              <input id="inlineTimeoutInput" type="number" min="1500" max="5500" step="250" />
+            </div>
+          </div>
+        </section>
+
+        <!-- 区块 3：自动翻译、缓存与术语表 -->
+        <section class="setting-section">
+          <div class="section-title">翻译行为与缓存</div>
+          <label class="switch-row">
+            <span>
+              <strong>侧边栏自动翻译新增思考</strong>
+              <small>关闭后仅在点击「译/全译」时请求翻译</small>
+            </span>
+            <input type="checkbox" id="autoTranslateToggle" />
+          </label>
+          <label class="switch-row">
+            <span>
+              <strong>持久化译文缓存到磁盘</strong>
+              <small>默认仅内存缓存；开启后重启客户端仍可秒开历史译文</small>
+            </span>
+            <input type="checkbox" id="persistCacheToggle" />
+          </label>
+          <div class="cache-row">
+            <span id="cacheInfoText">当前内存缓存：0 条</span>
+            <button class="ghost-btn danger" id="clearCacheBtn" type="button">清空全部缓存</button>
+          </div>
+        </section>
+
+        <section class="setting-section">
+          <div class="section-title-row">
+            <span class="section-title">命中式技术术语表（LLM 模式生效）</span>
+            <button class="link-btn" id="resetGlossaryBtn" type="button">恢复默认</button>
+          </div>
+          <textarea id="glossaryInput" rows="5" spellcheck="false" placeholder="每行一条：英文术语 = 中文译法"></textarea>
+          <div class="field-hint">仅当某段思考实际包含对应词条时才注入提示词，零多余 token 消耗。</div>
+        </section>
+      </div>
+
+      <div class="modal-footer">
+        <button class="ghost-btn" id="cancelModalBtn" type="button">取消</button>
+        <button class="primary-btn" id="saveSettingsBtn" type="button">保存设置</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 轻提示 Toast -->
+  <div class="toast hidden" id="toast"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
